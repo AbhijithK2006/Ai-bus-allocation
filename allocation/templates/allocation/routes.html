@@ -1,0 +1,644 @@
+{% extends 'allocation/base.html' %}
+{% load static %}
+
+{% block title %}Route Management - SIAS{% endblock %}
+
+{% block extra_css %}
+<style>
+    .page-actions {
+        display: flex;
+        gap: 15px;
+        margin-bottom: 30px;
+        flex-wrap: wrap;
+    }
+
+    .routes-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+        gap: 30px;
+    }
+
+    .route-card {
+        background: white;
+        border-radius: 12px;
+        padding: 0;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        border: 1px solid var(--light-border);
+        transition: transform 0.3s;
+        overflow: hidden;
+    }
+
+    .route-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        border-color: var(--accent);
+    }
+
+    .route-header {
+        background: var(--bg-body);
+        padding: 20px 25px;
+        border-bottom: 1px solid var(--light-border);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .route-name {
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: var(--primary);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .route-total {
+        background: var(--primary);
+        color: white;
+        padding: 5px 12px;
+        border-radius: 20px;
+        font-size: 0.9rem;
+        font-weight: 600;
+    }
+
+    .route-body {
+        padding: 25px;
+        flex: 1;
+    }
+
+    .subroutes-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .subroute-tag {
+        background: white;
+        border: 1px solid var(--primary);
+        color: var(--primary);
+        padding: 6px 14px;
+        border-radius: 20px;
+        font-size: 0.85rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.2s;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+
+    .subroute-tag:hover {
+        background: var(--primary);
+        color: white;
+    }
+
+    .route-footer {
+        padding: 20px 25px;
+        border-top: 1px solid var(--light-border);
+        display: flex;
+        gap: 10px;
+        background: #fdfdfd;
+    }
+
+    /* Modal Styles */
+    .modal {
+        display: none;
+        position: fixed;
+        top: 0; left: 0;
+        width: 100%; height: 100%;
+        background: rgba(22, 67, 62, 0.8); /* Primary color with opacity */
+        z-index: 2000;
+        justify-content: center;
+        align-items: center;
+        backdrop-filter: blur(5px);
+    }
+
+    .modal.active { display: flex; }
+
+    .modal-content {
+        background: white;
+        padding: 30px;
+        border-radius: 12px;
+        width: 90%;
+        max-width: 600px; /* Increased max-width slightly */
+        max-height: 90vh; /* Limit height to viewport */
+        overflow-y: auto; /* Enable scrolling */
+        box-shadow: 0 20px 50px rgba(0,0,0,0.2);
+        animation: modalSlide 0.3s ease-out;
+    }
+
+    @keyframes modalSlide {
+        from { transform: translateY(20px); opacity: 0; }
+        to { transform: translateY(0); opacity: 1; }
+    }
+
+    .modal-header {
+        font-size: 1.5rem;
+        color: var(--primary);
+        font-weight: 700;
+        margin-bottom: 25px;
+        padding-bottom: 15px;
+        border-bottom: 2px solid var(--accent);
+    }
+
+    .form-group { margin-bottom: 20px; }
+    
+    .form-group label {
+        display: block;
+        margin-bottom: 8px;
+        color: var(--primary);
+        font-weight: 600;
+        font-size: 0.95rem;
+    }
+
+    .form-control {
+        width: 100%;
+        padding: 12px;
+        border: 2px solid var(--light-border);
+        border-radius: 6px;
+        font-size: 1rem;
+        font-family: inherit;
+        transition: border-color 0.2s;
+    }
+
+    .form-control:focus {
+        outline: none;
+        border-color: var(--primary);
+    }
+
+    .subroute-item {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 10px;
+    }
+    
+    .btn-sm {
+        padding: 6px 12px;
+        font-size: 0.85rem;
+    }
+    
+    .btn-danger {
+        background: var(--danger);
+        color: white; 
+        border: none;
+        cursor: pointer;
+        border-radius: 4px;
+    }
+    
+    .btn-edit { background: var(--accent); color: white; border: none; }
+    .btn-delete { background: var(--danger); color: white; border: none; }
+
+    /* Student List Popup */
+    .info-modal-content {
+        max-width: 600px;
+        max-height: 80vh;
+        overflow-y: auto;
+    }
+    
+    .student-list-item {
+        padding: 10px;
+        border-bottom: 1px solid var(--light-border);
+        display: flex; 
+        justify-content: space-between;
+    }
+
+    .form-range {
+        width: 100%;
+        height: 6px;
+        background: #e9ecef;
+        border-radius: 5px;
+        outline: none;
+        -webkit-appearance: none;
+        margin-top: 10px;
+    }
+    
+    .form-range::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        width: 20px;
+        height: 20px;
+        background: var(--primary);
+        border-radius: 50%;
+        cursor: pointer;
+        transition: background 0.2s;
+        box-shadow: 0 0 0 4px rgba(22, 67, 62, 0.1);
+    }
+    
+    .form-range::-webkit-slider-thumb:hover {
+        background: var(--accent);
+    }
+    
+</style>
+{% endblock %}
+
+{% block content %}
+
+    <div class="page-header">
+        <h1 class="page-title">Bus Routes Management</h1>
+        <p class="page-subtitle">Configure Routes & Boarding Points</p>
+    </div>
+
+    <div class="page-actions">
+        <button class="btn btn-primary" onclick="openModal()">+ Add New Route</button>
+        <button class="btn btn-primary" onclick="openBusConfigModal()">Bus Configuration</button>
+        <button class="btn btn-danger" onclick="resetAll()">Reset All Data</button>
+    </div>
+
+    <div class="routes-grid">
+        {% for route in all_routes %}
+        <div class="route-card">
+            <div class="route-header">
+                <div class="route-name">
+                    <span>🚌</span> {{ route.main_route }}
+                </div>
+                <div class="route-total">{{ route.route_total }} Students</div>
+            </div>
+            
+            <div class="route-body">
+                <p style="margin-bottom: 10px; font-size: 0.9rem; color: var(--text-light); font-weight: 600; text-transform: uppercase;">Boarding Points:</p>
+                <div class="subroutes-list">
+                    {% for subroute in route.sub_routes %}
+                    <span class="subroute-tag" onclick="showStudentPopup('{{ subroute.name }}', {{ route.id }}, {{ forloop.counter }})">
+                         {{ subroute.name }} 
+                         <span style="background:var(--primary); color:white; border-radius:50%; width:20px; height:20px; display:inline-flex; align-items:center; justify-content:center; font-size:0.7rem;">{{ subroute.total }}</span>
+                    </span>
+                    
+                    <!-- Hidden Data for Popup -->
+                    <div id="student-data-{{ route.id }}-{{ forloop.counter }}" style="display: none;">
+                        {% for year, depts in subroute.stats.items %}
+                            {% for dept, data in depts.items %}
+                                <div data-year="{{ year }}" data-dept="{{ dept }}" data-count="{{ data.count }}" data-dismissed="{{ data.dismissed }}">
+                                    {% for student in data.students %}
+                                        <span class="student-name">{{ student }}</span>
+                                    {% endfor %}
+                                </div>
+                            {% endfor %}
+                        {% endfor %}
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="route-footer">
+                <button class="btn btn-sm btn-edit" style="flex:1;" onclick="openEditModal({{ route.id }}, '{{ route.main_route }}', '{{ route.sub_routes_str }}')">Edit</button>
+                <form method="POST" action="/routes/delete/{{ route.id }}/" style="flex: 1;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm btn-delete" style="width: 100%; height:100%;" onclick="return confirm('Delete this route? This action cannot be undone.')">Delete</button>
+                </form>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <div style="text-align: center; margin-top: 60px;">
+        <button class="btn btn-accent" onclick="window.location.href='/allocate-buses/'" style="font-size: 1.2rem; padding: 15px 40px;">
+            Run AI Bus Allocation →
+        </button>
+    </div>
+
+    <!-- ADD/EDIT ROUTE MODAL -->
+    <div class="modal" id="routeModal">
+        <div class="modal-content">
+            <div class="modal-header" id="modalTitle">Add New Route</div>
+            <form method="POST" id="routeForm" action="/routes/add/">
+                {% csrf_token %}
+                <div class="form-group">
+                    <label>Main Route Name</label>
+                    <input type="text" class="form-control" name="main_route" id="mainRouteInput" required placeholder="e.g., Calicut, Malappuram">
+                </div>
+                
+                <div class="form-group">
+                    <label>Boarding Points (Sub-routes)</label>
+                    <div id="subrouteContainer">
+                        <div class="subroute-item">
+                            <input type="text" class="form-control" name="sub_routes[]" placeholder="Enter boarding point name">
+                            <button type="button" class="btn btn-sm btn-danger" onclick="removeSubroute(this)">✕</button>
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-outline" style="margin-top:10px;" onclick="addSubroute()">+ Add Another Point</button>
+                </div>
+                
+                <div style="display:flex; gap:10px; margin-top:30px;">
+                    <button type="button" class="btn btn-outline" style="flex:1;" onclick="closeModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary" style="flex:1;" id="submitBtn">Save Route</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- BUS CONFIG MODAL -->
+    <div class="modal" id="busConfigModal">
+        <div class="modal-content">
+            <div class="modal-header">Fleet Configuration</div>
+            <form method="POST" action="/update-bus-config/">
+                {% csrf_token %}
+                <!-- Hidden inputs to store JSON lists -->
+                <input type="hidden" name="college_capacities_list" id="input_college_capacities_list" value="{{ college_capacities_list|default:'[]' }}">
+                <input type="hidden" name="contract_capacities_list" id="input_contract_capacities_list" value="{{ contract_capacities_list|default:'[]' }}">
+                <input type="hidden" name="mini_capacities_list" id="input_mini_capacities_list" value="{{ mini_capacities_list|default:'[]' }}">
+
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:25px;">
+                    <div class="form-group">
+                        <label>College Buses Count</label>
+                        <input type="number" class="form-control" name="college_buses" id="rng_college_buses" value="{{ college_buses }}" min="0" max="20" required>
+                    </div>
+                    <div class="form-group">
+                        <!-- Dynamic Individual Capacities -->
+                        <label>Individual Capacities</label>
+                        <div id="container_college_capacities" style="max-height:300px; overflow-y:auto; padding-right:10px;"></div>
+                        <!-- Fallback/Global Capacity (Hidden or used as default) -->
+                        <input type="hidden" name="college_capacity" value="{{ college_capacity|default:50 }}">
+                    </div>
+                </div>
+                
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:25px; margin-top:20px;">
+                    <div class="form-group">
+                        <label>Contract Buses Count</label>
+                        <input type="number" class="form-control" name="contract_buses" id="rng_contract_buses" value="{{ contract_buses }}" min="0" max="20" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Individual Capacities</label>
+                        <div id="container_contract_capacities" style="max-height:300px; overflow-y:auto; padding-right:10px;"></div>
+                        <input type="hidden" name="contract_capacity" value="{{ contract_capacity|default:55 }}">
+                    </div>
+                </div>
+
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:25px; margin-top:20px;">
+                    <div class="form-group">
+                        <label>Mini Buses Count</label>
+                        <input type="number" class="form-control" name="mini_buses" id="rng_mini_buses" value="{{ mini_buses }}" min="0" max="20" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Individual Capacities</label>
+                        <div id="container_mini_capacities" style="max-height:300px; overflow-y:auto; padding-right:10px;"></div>
+                        <input type="hidden" name="mini_capacity" value="{{ mini_capacity|default:20 }}">
+                    </div>
+                </div>
+                <div style="display:flex; gap:10px; margin-top:30px;">
+                    <button type="button" class="btn btn-outline" style="flex:1;" onclick="closeBusConfigModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary" style="flex:1;">Update Fleet</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- STUDENT LIST MODAL (Read-Only View) -->
+    <div class="modal" id="studentListModal">
+        <div class="modal-content info-modal-content">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+                <h3 class="modal-header" style="margin:0; border:none;" id="studentListHeader">Students</h3>
+                <button onclick="closeStudentListModal()" style="background:none; border:none; font-size:1.5rem; cursor:pointer;">✕</button>
+            </div>
+            <div id="studentListContent"></div>
+            <button class="btn btn-primary" style="width:100%; margin-top:20px;" onclick="closeStudentListModal()">Close</button>
+        </div>
+    </div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // --- Route Modal Logic ---
+    function openModal() {
+        document.getElementById('modalTitle').textContent = 'Add New Route';
+        document.getElementById('routeForm').action = '/routes/add/';
+        document.getElementById('mainRouteInput').value = '';
+        document.getElementById('subrouteContainer').innerHTML = `
+            <div class="subroute-item">
+                <input type="text" class="form-control" name="sub_routes[]" placeholder="Enter boarding point name">
+                <button type="button" class="btn btn-sm btn-danger" onclick="removeSubroute(this)">✕</button>
+            </div>
+        `;
+        document.getElementById('routeModal').classList.add('active');
+    }
+
+    function openEditModal(id, mainRoute, subRoutes) {
+        document.getElementById('modalTitle').textContent = 'Edit Route';
+        document.getElementById('routeForm').action = '/routes/edit/' + id + '/';
+        document.getElementById('mainRouteInput').value = mainRoute;
+        
+        const container = document.getElementById('subrouteContainer');
+        container.innerHTML = '';
+        const subs = subRoutes.split(',');
+        subs.forEach(sub => {
+            if (sub.trim()) {
+                const div = document.createElement('div');
+                div.className = 'subroute-item';
+                div.innerHTML = `
+                    <input type="text" class="form-control" name="sub_routes[]" value="${sub.trim()}">
+                    <button type="button" class="btn btn-sm btn-danger" onclick="removeSubroute(this)">✕</button>
+                `;
+                container.appendChild(div);
+            }
+        });
+        document.getElementById('routeModal').classList.add('active');
+    }
+
+    function closeModal() {
+        document.getElementById('routeModal').classList.remove('active');
+    }
+
+    function addSubroute() {
+        const div = document.createElement('div');
+        div.className = 'subroute-item';
+        div.innerHTML = `
+            <input type="text" class="form-control" name="sub_routes[]" placeholder="Enter boarding point name">
+            <button type="button" class="btn btn-sm btn-danger" onclick="removeSubroute(this)">✕</button>
+        `;
+        document.getElementById('subrouteContainer').appendChild(div);
+    }
+
+    function removeSubroute(btn) {
+        const container = document.getElementById('subrouteContainer');
+        if (container.children.length > 1) {
+            btn.parentElement.remove();
+        }
+    }
+
+    // --- Bus Config Modal ---
+    function openBusConfigModal() {
+        document.getElementById('busConfigModal').classList.add('active');
+        initDynamicSliders();
+    }
+    function closeBusConfigModal() {
+        updateHiddenInputs(); // Ensure inputs are updated before closing/submitting
+        document.getElementById('busConfigModal').classList.remove('active');
+    }
+    
+    // Dynamic Individual Bus Capacities Logic
+    const configData = {
+        college: { 
+            countId: 'rng_college_buses', 
+            containerId: 'container_college_capacities', 
+            inputId: 'input_college_capacities_list', 
+            valId: 'val_college_buses',
+            defaultCap: {{ college_capacity|default:50 }},
+            min: 10, max: 100 
+        },
+        contract: { 
+            countId: 'rng_contract_buses', 
+            containerId: 'container_contract_capacities', 
+            inputId: 'input_contract_capacities_list', 
+            valId: 'val_contract_buses',
+            defaultCap: {{ contract_capacity|default:55 }},
+            min: 10, max: 100 
+        },
+        mini: { 
+            countId: 'rng_mini_buses', 
+            containerId: 'container_mini_capacities', 
+            inputId: 'input_mini_capacities_list', 
+            valId: 'val_mini_buses',
+            defaultCap: {{ mini_capacity|default:20 }},
+            min: 5, max: 50 
+        }
+    };
+
+    function initDynamicSliders() {
+        Object.keys(configData).forEach(type => {
+            const cfg = configData[type];
+            const rng = document.getElementById(cfg.countId);
+            
+            // Initial render
+            renderCapacities(type);
+            
+            // Listen for changes
+            rng.oninput = function() {
+                // document.getElementById(cfg.valId).textContent = this.value; // No label update needed
+                renderCapacities(type);
+            };
+        });
+    }
+
+    function renderCapacities(type) {
+        const cfg = configData[type];
+        const count = parseInt(document.getElementById(cfg.countId).value) || 0;
+        const container = document.getElementById(cfg.containerId);
+        const storedListVal = document.getElementById(cfg.inputId).value;
+        let storedList = [];
+        try { storedList = JSON.parse(storedListVal); } catch(e) {}
+        
+        // Capture current values from DOM inputs if they exist
+        const currentInputs = container.querySelectorAll('input[type="number"]');
+        const currentValues = Array.from(currentInputs).map(inp => parseInt(inp.value) || cfg.defaultCap);
+        
+        let newValues = [];
+        for (let i = 0; i < count; i++) {
+            if (i < currentValues.length) newValues.push(currentValues[i]);
+            else if (i < storedList.length) newValues.push(storedList[i]);
+            else newValues.push(cfg.defaultCap);
+        }
+        
+        container.innerHTML = '';
+        
+        newValues.forEach((val, index) => {
+            const wrapper = document.createElement('div');
+            wrapper.style.marginBottom = '10px';
+            wrapper.style.display = 'flex';
+            wrapper.style.alignItems = 'center';
+            wrapper.style.gap = '10px';
+            
+            const label = document.createElement('label');
+            label.style.fontSize = '0.9rem';
+            label.style.width = '60px';
+            label.textContent = `Bus ${index + 1}:`;
+            
+            const input = document.createElement('input');
+            input.type = 'number';
+            input.className = 'form-control';
+            input.style.padding = '5px 10px';
+            input.min = cfg.min;
+            input.max = cfg.max;
+            input.value = val;
+            
+            input.oninput = function() {
+                updateHiddenInputs(); 
+            };
+            
+            wrapper.appendChild(label);
+            wrapper.appendChild(input);
+            container.appendChild(wrapper);
+        });
+        
+        updateHiddenInputs();
+    }
+
+    function updateHiddenInputs() {
+        Object.keys(configData).forEach(type => {
+            const cfg = configData[type];
+            const container = document.getElementById(cfg.containerId);
+            const inputs = container.querySelectorAll('input[type="number"]');
+            const values = Array.from(inputs).map(inp => parseInt(inp.value) || cfg.defaultCap);
+            document.getElementById(cfg.inputId).value = JSON.stringify(values);
+        });
+    }
+
+    // --- Student Popup Logic ---
+    function showStudentPopup(subrouteName, routeId, loopIndex) {
+        const header = document.getElementById('studentListHeader');
+        const content = document.getElementById('studentListContent');
+        const dataDiv = document.getElementById(`student-data-${routeId}-${loopIndex}`);
+        
+        header.textContent = `Students at ${subrouteName}`;
+        content.innerHTML = '';
+        
+        const years = {};
+        const childDivs = dataDiv.querySelectorAll('div');
+        
+        if (childDivs.length === 0) {
+            content.innerHTML = '<p class="text-center" style="color:#777;">No students assigned to this stop.</p>';
+        } else {
+            childDivs.forEach(div => {
+                const year = div.getAttribute('data-year');
+                const dept = div.getAttribute('data-dept');
+                const names = div.querySelectorAll('.student-name');
+                
+                if (!years[year]) years[year] = [];
+                years[year].push({ dept, names });
+            });
+            
+            Object.keys(years).forEach(year => {
+                const yearHeader = document.createElement('h4');
+                yearHeader.style.cssText = "margin-top:15px; color:var(--primary); border-bottom:1px solid #eee; padding-bottom:5px;";
+                yearHeader.textContent = `Year ${year}`;
+                content.appendChild(yearHeader);
+                
+                years[year].forEach(item => {
+                    item.names.forEach(nameSpan => {
+                        const row = document.createElement('div');
+                        row.className = 'student-list-item';
+                        row.innerHTML = `<span>${nameSpan.textContent}</span> <span style="font-size:0.85rem; color:#888;">${item.dept}</span>`;
+                        content.appendChild(row);
+                    });
+                });
+            });
+        }
+        
+        document.getElementById('studentListModal').classList.add('active');
+    }
+
+    function closeStudentListModal() {
+        document.getElementById('studentListModal').classList.remove('active');
+    }
+
+    function resetAll() {
+        if (confirm('WARNING: This will reset ALL routes and student data. Are you sure?')) {
+            fetch('/routes/reset-all/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': '{{ csrf_token }}'
+                }
+            }).then(() => location.reload());
+        }
+    }
+
+    // Close modals on outside click
+    window.onclick = function(event) {
+        if (event.target.classList.contains('modal')) {
+            event.target.classList.remove('active');
+        }
+    }
+</script>
+{% endblock %}

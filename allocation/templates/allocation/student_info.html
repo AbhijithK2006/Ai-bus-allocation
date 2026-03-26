@@ -1,0 +1,863 @@
+{% extends 'allocation/base.html' %}
+{% load static %}
+
+{% block title %}Student Management - SIAS{% endblock %}
+
+{% block extra_css %}
+<style>
+    .filter-panel {
+        background: white;
+        padding: 25px;
+        border-radius: 12px;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+        margin-bottom: 30px;
+        border: 1px solid var(--light-border);
+    }
+    
+    .filter-row {
+        display: flex;
+        gap: 15px;
+        align-items: center;
+        flex-wrap: wrap;
+    }
+    
+    .search-box {
+        flex: 2;
+        position: relative;
+    }
+    
+    .filter-select {
+        flex: 1;
+        min-width: 150px;
+    }
+    
+    .btn-icon {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .table-container {
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+        overflow: hidden;
+        border: 1px solid var(--light-border);
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    thead {
+        background: var(--primary);
+        color: white;
+    }
+
+    th {
+        padding: 18px 20px;
+        text-align: left;
+        font-weight: 600;
+        font-size: 0.95rem;
+        letter-spacing: 0.5px;
+    }
+
+    td {
+        padding: 15px 20px;
+        border-bottom: 1px solid var(--light-border);
+        color: var(--text-main);
+        font-size: 0.95rem;
+    }
+
+    tr:last-child td { border-bottom: none; }
+    
+    tr:hover td {
+        background-color: #f8fbfa;
+    }
+    
+    .badge {
+        padding: 5px 10px;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 600;
+    }
+    
+    .badge-year { background: #e2e8f0; color: #4a5568; }
+    .badge-dept { background: rgba(201, 166, 69, 0.15); color: #8a6d1c; } /* Accent color bg */
+
+    /* Modal Styles */
+    .modal {
+        display: none;
+        position: fixed;
+        top: 0; left: 0;
+        width: 100%; height: 100%;
+        background: rgba(22, 67, 62, 0.8);
+        z-index: 2000;
+        justify-content: center;
+        align-items: center;
+        backdrop-filter: blur(5px);
+    }
+
+    .modal.active { display: flex; }
+
+    .modal-content {
+        background: white;
+        padding: 30px;
+        border-radius: 12px;
+        width: 90%;
+        max-width: 500px;
+        box-shadow: 0 20px 50px rgba(0,0,0,0.2);
+        animation: modalSlide 0.3s ease-out;
+    }
+    @keyframes modalSlide {
+        from { transform: translateY(20px); opacity: 0; }
+        to { transform: translateY(0); opacity: 1; }
+    }
+
+    .form-group { margin-bottom: 20px; }
+    .form-group label {
+        display: block; margin-bottom: 8px; color: var(--primary); font-weight: 600;
+    }
+    .form-control {
+        width: 100%; padding: 12px; border: 2px solid var(--light-border);
+        border-radius: 6px; font-size: 1rem; transition: border-color 0.2s;
+    }
+    .form-control:focus { outline: none; border-color: var(--primary); }
+
+    /* Action Menu Styles */
+    .action-menu {
+        position: relative;
+        display: inline-block;
+    }
+    
+    .action-btn {
+        background: none;
+        border: none;
+        cursor: pointer;
+        font-size: 1.2rem;
+        color: var(--text-light);
+        padding: 5px 10px;
+        border-radius: 50%;
+        transition: background-color 0.2s;
+    }
+    
+    .action-btn:hover {
+        background-color: #f0f0f0;
+        color: var(--primary);
+    }
+    
+    .action-dropdown {
+        display: none;
+        position: absolute;
+        right: 0;
+        background-color: white;
+        min-width: 160px;
+        box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+        z-index: 10;
+        border-radius: 8px;
+        overflow: hidden;
+        border: 1px solid var(--light-border);
+    }
+    
+    .action-dropdown.show {
+        display: block;
+        animation: fadeIn 0.15s ease-out;
+    }
+    
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(-5px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    
+    .action-dropdown a {
+        color: var(--text-main);
+        padding: 12px 16px;
+        text-decoration: none;
+        display: block;
+        font-size: 0.9rem;
+        transition: background-color 0.2s;
+        cursor: pointer;
+    }
+    
+    .action-dropdown a:hover {
+        background-color: #f8fbfa;
+        color: var(--primary);
+    }
+    
+    .action-dropdown a.delete-option {
+        color: var(--danger);
+    }
+    
+    .action-dropdown a.delete-option:hover {
+        background-color: #fff5f5;
+    }
+
+    /* Bulk Actions Bar */
+    .bulk-actions-bar {
+        position: fixed;
+        bottom: 30px;
+        left: 50%;
+        transform: translateX(-50%) translateY(100px);
+        background: white;
+        padding: 15px 30px;
+        border-radius: 50px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        z-index: 1000;
+        transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        border: 1px solid var(--light-border);
+    }
+    
+    .bulk-actions-bar.active {
+        transform: translateX(-50%) translateY(0);
+    }
+    
+    .selected-count {
+        font-weight: 600;
+        color: var(--primary);
+        background: rgba(22, 67, 62, 0.1);
+        padding: 5px 12px;
+        border-radius: 20px;
+        font-size: 0.9rem;
+    }
+
+    /* Checkbox Styles */
+    .custom-checkbox {
+        width: 18px;
+        height: 18px;
+        cursor: pointer;
+        accent-color: var(--primary);
+    }
+
+    /* Mobile Responsiveness */
+    @media (max-width: 992px) {
+        .filter-row {
+            flex-direction: column;
+            align-items: stretch;
+        }
+        .search-box, .filter-select {
+            width: 100%;
+            flex: none;
+        }
+        .table-container {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        table {
+            min-width: 800px; /* Ensure table doesn't squish */
+        }
+        .bulk-actions-bar {
+            width: 90%;
+            bottom: 20px;
+            padding: 12px 20px;
+            flex-direction: column;
+            gap: 10px;
+            text-align: center;
+        }
+    }
+
+    @media (max-width: 576px) {
+        .page-header h1 {
+            font-size: 1.8rem;
+        }
+        .filter-panel {
+            padding: 15px;
+        }
+        /* Stack header buttons */
+        .filter-panel > div:first-child {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 15px;
+        }
+        .filter-panel > div:first-child h3 {
+            width: 100%;
+            justify-content: space-between;
+        }
+        .filter-panel > div:first-child button {
+            width: 100%;
+            margin-left: 0 !important;
+            justify-content: center;
+        }
+        
+        .modal-content {
+            padding: 20px;
+            width: 95%;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+
+    <div class="page-header">
+        <h1 class="page-title">Student Directory</h1>
+        <p class="page-subtitle">Manage Student Transport Records</p>
+    </div>
+
+    <!-- Filter & Actions Panel -->
+    <div class="filter-panel">
+        <form id="csrf-form" style="display:none;">{% csrf_token %}</form>
+        <div style="display:flex; justify-content:space-between; margin-bottom:20px; align-items:center;">
+             <h3 style="color:var(--primary); margin:0; display:flex; align-items:center; gap:10px;">
+                Search & Filters 
+                <span id="studentCountDisplay" style="font-size:0.9rem; background:rgba(22, 67, 62, 0.1); color:var(--primary); padding:2px 8px; border-radius:12px; font-weight:normal;">Loading...</span>
+             </h3>
+             {% if not pandas_installed %}
+             <div style="background:#fff3cd; color:#856404; padding:5px 10px; border-radius:4px; border:1px solid #ffeeba; font-size:0.9rem;">
+                ⚠️ Excel upload unavailable (Installing libraries...)
+             </div>
+             {% endif %}
+             <button class="btn btn-primary btn-icon" onclick="openAddModal()">
+                <span>+</span> Add New Student
+             </button>
+             <button class="btn btn-secondary btn-icon" onclick="openUploadModal()" style="margin-left: 10px; background-color: #28a745; color: white;">
+                <span>📄</span> Upload Excel
+             </button>
+        </div>
+        
+        <div class="filter-row">
+            <div class="search-box">
+                <input type="text" id="searchInput" class="form-control" placeholder="Search by name..." style="border-color:#ccc;">
+            </div>
+            <div class="filter-select">
+                <select id="departmentFilter" class="form-control">
+                    <option value="">All Departments</option>
+                    {% for dept in departments %}
+                    <option value="{{ dept }}">{{ dept }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="filter-select">
+                <select id="boardingFilter" class="form-control">
+                    <option value="">All Boarding Points</option>
+                    {% for point in boarding_points %}
+                    <option value="{{ point }}">{{ point }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="filter-select">
+                <select id="yearFilter" class="form-control">
+                    <option value="">All Years</option>
+                    {% for year in years %}
+                    <option value="{{ year }}">{{ year }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <button class="btn btn-outline" onclick="clearFilters()">Reset</button>
+        </div>
+    </div>
+
+    <!-- Student Table -->
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 40px; text-align: center;">
+                        <input type="checkbox" id="selectAll" class="custom-checkbox">
+                    </th>
+                    <th>Admission No</th>
+                    <th>Student Name</th>
+                    <th>Department</th>
+                    <th>Year</th>
+                    <th>Boarding Point</th>
+                    <th style="width:100px; text-align:center;">Action</th>
+                </tr>
+            </thead>
+            <tbody id="studentTableBody">
+                {% for student in students %}
+                <tr data-name="{{ student.name|lower }}" data-admission="{{ student.admission_number|default:''|lower }}" data-department="{{ student.department }}" data-year="{{ student.year }}" id="row-{{ student.id }}">
+                    <td style="text-align: center;">
+                        <input type="checkbox" class="student-checkbox custom-checkbox" value="{{ student.id }}" onchange="updateBulkActions()">
+                    </td>
+                    <td><span style="font-family:monospace; background:#f0f0f0; padding:2px 6px; border-radius:4px;">{{ student.admission_number|default:"-" }}</span></td>
+                    <td style="font-weight:500;">{{ student.name }}</td>
+                    <td><span class="badge badge-dept">{{ student.department }}</span></td>
+                    <td><span class="badge badge-year">{{ student.year }}</span></td>
+                    <td>{{ student.boarding_point }}</td>
+                    <td style="text-align:center;">
+                        <div class="action-menu">
+                            <button class="action-btn" onclick="event.stopPropagation(); toggleMenu('menu-{{ student.id }}')">⋮</button>
+                            <div id="menu-{{ student.id }}" class="action-dropdown">
+                                <a onclick="selectRow('{{ student.id }}')">Select</a>
+                                <a onclick="editStudent('{{ student.id }}', '{{ student.admission_number|default:""|escapejs }}', '{{ student.name|escapejs }}', '{{ student.department|escapejs }}', '{{ student.year|escapejs }}', '{{ student.boarding_point|escapejs }}')">Edit</a>
+                                <a onclick="confirmDelete('{{ student.id }}')" class="delete-option">Delete</a>
+                            </div>
+                        </div>
+                        <form id="delete-form-{{ student.id }}" method="POST" action="/student-info/delete/{{ student.id }}/" style="display: none;">
+                            {% csrf_token %}
+                        </form>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr class="no-records">
+                    <td colspan="7" style="text-align:center; padding:40px; color:var(--text-light);">No students found in the database.</td>
+                </tr>
+                {% endfor %}
+                <tr class="no-records" style="display:none;">
+                    <td colspan="7" style="text-align:center; padding:40px; color:var(--text-light);">No matching records found.</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div style="margin-top:20px; text-align:right;">
+        <button class="btn" onclick="openDeleteAllModal()" style="background:var(--danger); color:white; border:none; border-radius:6px; padding:10px 20px; font-weight:600; cursor:pointer;">
+            ⚠️ Delete All Students
+        </button>
+    </div>
+
+    <!-- Add Student Modal -->
+    <div class="modal" id="studentModal">
+        <div class="modal-content">
+            <div class="modal-header" style="border-bottom:2px solid var(--accent); padding-bottom:15px; margin-bottom:20px;">
+                <h2 style="color:var(--primary); margin:0; font-size:1.5rem;">Add New Student</h2>
+            </div>
+            <form method="POST" action="/student-info/add/">
+                {% csrf_token %}
+                <div class="form-group">
+                    <label>Admission Number</label>
+                    <input type="text" class="form-control" name="admission_number" placeholder="Enter admission number">
+                </div>
+                <div class="form-group">
+                    <label>Name</label>
+                    <input type="text" class="form-control" name="name" required placeholder="Enter full name">
+                </div>
+                
+                <div class="form-group">
+                    <label>Department</label>
+                    <select name="department" class="form-control" required>
+                        <option value="">Select Department</option>
+                        {% for dept in departments %}
+                        <option value="{{ dept }}">{{ dept }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label>Year</label>
+                    <select name="year" class="form-control" required>
+                        <option value="">Select Year</option>
+                        <option value="1">First Year</option>
+                        <option value="2">Second Year</option>
+                        <option value="3">Third Year</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label>Boarding Point</label>
+                    <select name="boarding_point" class="form-control" required>
+                        <option value="">Select Boarding Point</option>
+                        {% for route in boarding_points %}
+                        <option value="{{ route }}">{{ route }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <div style="display:flex; gap:10px; margin-top:30px;">
+                    <button type="button" class="btn btn-outline" style="flex:1;" onclick="closeModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary" style="flex:1;">Add Student</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+
+    <!-- Upload Excel Modal -->
+    <div class="modal" id="uploadModal">
+        <div class="modal-content">
+            <div class="modal-header" style="border-bottom:2px solid var(--accent); padding-bottom:15px; margin-bottom:20px;">
+                <h2 style="color:var(--primary); margin:0; font-size:1.5rem;">Upload Student List</h2>
+            </div>
+            <form method="POST" action="/student-info/upload/" enctype="multipart/form-data">
+                {% csrf_token %}
+                <div class="form-group">
+                    <label>Select Excel File (.xlsx)</label>
+                    <input type="file" class="form-control" name="excel_file" accept=".xlsx, .xls" required>
+                    <small style="display:block; margin-top:5px; color:#666;">
+                        <span style="display:block; margin-bottom:5px; font-weight:600;">Supported headers:</span>
+                        <code style="background:#f0f0f0; padding:2px 5px; border-radius:3px;">Admission No</code>
+                        <code style="background:#f0f0f0; padding:2px 5px; border-radius:3px;">Name</code>
+                        <code style="background:#f0f0f0; padding:2px 5px; border-radius:3px;">Department</code>
+                        <code style="background:#f0f0f0; padding:2px 5px; border-radius:3px;">Year</code>
+                        <code style="background:#f0f0f0; padding:2px 5px; border-radius:3px;">Boarding Point</code>
+                    </small>
+                </div>
+                
+                <div style="display:flex; gap:10px; margin-top:30px;">
+                    <button type="button" class="btn btn-outline" style="flex:1;" onclick="closeUploadModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary" style="flex:1;">Upload</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Delete All Confirmation Modal -->
+    <div class="modal" id="deleteAllModal">
+        <div class="modal-content">
+            <div class="modal-header" style="border-bottom:2px solid var(--danger); padding-bottom:15px; margin-bottom:20px;">
+                <h2 style="color:var(--danger); margin:0; font-size:1.5rem;">⚠️ DANGER ZONE</h2>
+            </div>
+            <p style="margin-bottom:20px; color:#4a5568;">Are you sure you want to delete ALL students? This action cannot be undone.</p>
+            <form method="POST" action="/student-info/delete-all/">
+                {% csrf_token %}
+                <div class="form-group">
+                    <label style="color:#e53e3e;">Type "DELETE" to confirm</label>
+                    <input type="text" class="form-control" id="deleteConfirmInput" required pattern="DELETE" placeholder="DELETE">
+                </div>
+                
+                <div style="display:flex; gap:10px; margin-top:30px;">
+                    <button type="button" class="btn btn-outline" style="flex:1;" onclick="closeDeleteAllModal()">Cancel</button>
+                    <button type="submit" class="btn" id="deleteAllBtn" disabled style="flex:1; background:var(--danger); color:white; border:none; cursor:not-allowed;">Delete All Data</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Bulk Actions Bar -->
+    <div class="bulk-actions-bar" id="bulkActionsBar" style="display:none;">
+         <span class="selected-count" id="selectedCount">0 Selected</span>
+         <button class="btn btn-sm" onclick="bulkDelete()" style="background:var(--danger); color:white; border:none; border-radius:20px; padding:8px 20px; cursor:pointer; font-weight:600;">
+             Delete Selected
+         </button>
+         <button class="btn btn-sm btn-outline" onclick="clearSelection()" style="border-radius:20px; padding:8px 20px;">
+             Cancel
+         </button>
+    </div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function openModal() {
+        document.getElementById('studentModal').classList.add('active');
+    }
+
+    function closeModal() {
+        document.getElementById('studentModal').classList.remove('active');
+    }
+
+    function openUploadModal() {
+        document.getElementById('uploadModal').classList.add('active');
+    }
+
+    function closeUploadModal() {
+        document.getElementById('uploadModal').classList.remove('active');
+    }
+
+    function openDeleteAllModal() {
+        document.getElementById('deleteAllModal').classList.add('active');
+    }
+
+    function closeDeleteAllModal() {
+        document.getElementById('deleteAllModal').classList.remove('active');
+        document.getElementById('deleteConfirmInput').value = '';
+        document.getElementById('deleteAllBtn').disabled = true;
+        document.getElementById('deleteAllBtn').style.cursor = 'not-allowed';
+    }
+
+    // Enable delete button only when DELETE is typed
+    document.getElementById('deleteConfirmInput').addEventListener('input', function(e) {
+        const btn = document.getElementById('deleteAllBtn');
+        if (e.target.value === 'DELETE') {
+            btn.disabled = false;
+            btn.style.cursor = 'pointer';
+        } else {
+            btn.disabled = true;
+            btn.style.cursor = 'not-allowed';
+        }
+    });
+    
+    // Filter functionality
+    let filterTable; // Expose to global scope for clearFilters
+
+    document.addEventListener('DOMContentLoaded', function() {
+        const searchInput = document.getElementById('searchInput');
+        const departmentFilter = document.getElementById('departmentFilter');
+        const yearFilter = document.getElementById('yearFilter');
+        const boardingFilter = document.getElementById('boardingFilter');
+        const tableRows = document.querySelectorAll('#studentTableBody tr:not(.no-records)');
+        const countDisplay = document.getElementById('studentCountDisplay');
+        const noRecordsRow = document.querySelector('.no-records');
+        
+        filterTable = function() {
+            const searchTerm = searchInput.value.toLowerCase().trim();
+            const selectedDept = departmentFilter.value;
+            const selectedYear = yearFilter.value;
+            const selectedBoarding = boardingFilter ? boardingFilter.value : '';
+            let visibleCount = 0;
+            
+            tableRows.forEach(row => {
+                const name = (row.dataset.name || '').toLowerCase();
+                const admission = (row.dataset.admission || '').toLowerCase();
+                const department = row.dataset.department || '';
+                const year = row.dataset.year || '';
+                
+                // Get boarding point from the 6th column (index 5)
+                const boardingCell = row.cells[5]; 
+                const boardingText = boardingCell ? boardingCell.textContent.trim() : '';
+                
+                const matchesSearch = name.includes(searchTerm) || admission.includes(searchTerm) || boardingText.toLowerCase().includes(searchTerm);
+                const matchesDept = !selectedDept || department === selectedDept;
+                const matchesYear = !selectedYear || year === selectedYear;
+                const matchesBoarding = !selectedBoarding || boardingText === selectedBoarding;
+                
+                if (matchesSearch && matchesDept && matchesYear && matchesBoarding) {
+                    row.style.display = '';
+                    visibleCount++;
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+
+            // Update count display
+            if(countDisplay) {
+                countDisplay.textContent = `${visibleCount} Students`;
+            }
+
+            // Show/hide no records message
+            if (visibleCount === 0) {
+                if(noRecordsRow) noRecordsRow.style.display = '';
+            } else {
+                if(noRecordsRow) noRecordsRow.style.display = 'none';
+            }
+        }
+        
+        searchInput.addEventListener('input', filterTable);
+        departmentFilter.addEventListener('change', filterTable);
+        yearFilter.addEventListener('change', filterTable);
+        if(boardingFilter) boardingFilter.addEventListener('change', filterTable);
+        
+        // Initial count
+        filterTable();
+    });
+    
+    function clearFilters() {
+        document.getElementById('searchInput').value = '';
+        document.getElementById('departmentFilter').value = '';
+        document.getElementById('yearFilter').value = '';
+        const boardingFilter = document.getElementById('boardingFilter');
+        if(boardingFilter) boardingFilter.value = '';
+        
+        if (filterTable) {
+            filterTable(); // Use the logic to reset view and count
+        } else {
+            // Fallback if something went wrong
+            document.querySelectorAll('#studentTableBody tr').forEach(row => {
+                row.style.display = '';
+            });
+        }
+    }
+
+    // Close modal on outside click
+    window.onclick = function(event) {
+        if (event.target.classList.contains('modal')) {
+            event.target.classList.remove('active');
+        }
+        // Also close dropdowns if clicking outside (handled by event listener below but good backup)
+    }
+
+    // Action Menu & Bulk Selection Logic
+    function toggleMenu(menuId) {
+        // Close all other menus first
+        const allMenus = document.querySelectorAll('.action-dropdown');
+        allMenus.forEach(menu => {
+            if(menu.id !== menuId) menu.classList.remove('show');
+        });
+        
+        const menu = document.getElementById(menuId);
+        menu.classList.toggle('show');
+    }
+    
+    // Close menus when clicking outside
+    window.addEventListener('click', function(e) {
+        if (!e.target.matches('.action-btn')) {
+            const allMenus = document.querySelectorAll('.action-dropdown');
+            allMenus.forEach(menu => {
+                if (menu.classList.contains('show')) {
+                    menu.classList.remove('show');
+                }
+            });
+        }
+    });
+
+    function confirmDelete(id) {
+        if(confirm('Delete this student?')) {
+            document.getElementById('delete-form-' + id).submit();
+        }
+    }
+
+    function editStudent(id, admission, name, dept, year, boarding) {
+        console.log('Edit student triggered:', id, name);
+        
+        // Populate modal
+        const modal = document.getElementById('studentModal');
+        const form = modal.querySelector('form');
+        
+        if(!modal || !form) {
+             console.error('Modal or form not found!');
+             return;
+        }
+
+        // Update form action
+        form.action = `/student-info/edit/${id}/`;
+        console.log('Form action set to:', form.action);
+        
+        // Update submit button text
+        const submitBtn = form.querySelector('button[type="submit"]');
+        if(submitBtn) submitBtn.textContent = 'Update Student';
+        
+        // Update title
+        const title = modal.querySelector('.modal-header h2');
+        if(title) title.textContent = 'Edit Student';
+        
+        // Fill values safely
+        const setVal = (cls, val) => {
+            const el = form.querySelector(`[name="${cls}"]`);
+            if(el) {
+                el.value = val;
+                // For selects, if value doesn't match any option, it might stay empty. 
+                // We could try to handle that or log it.
+                if(el.tagName === 'SELECT' && el.value !== val) {
+                    console.warn(`Could not set select ${cls} to ${val}. Available options might not match.`);
+                }
+            } else {
+                console.warn(`Field ${cls} not found in form.`);
+            }
+        };
+
+        setVal('admission_number', admission);
+        setVal('name', name);
+        setVal('department', dept);
+        setVal('year', year);
+        setVal('boarding_point', boarding);
+        
+        // Open modal directly without reset logic
+        modal.classList.add('active');
+    }
+    
+    // Function to open modal for adding new student (resets form)
+    function openAddModal() {
+        const modal = document.getElementById('studentModal');
+        const form = modal.querySelector('form');
+        
+        form.action = "/student-info/add/";
+        const submitBtn = form.querySelector('button[type="submit"]');
+        if(submitBtn) submitBtn.textContent = 'Add Student';
+        const title = modal.querySelector('.modal-header h2');
+        if(title) title.textContent = 'Add New Student';
+        form.reset();
+        
+        modal.classList.add('active');
+    }
+    
+    // Generic open modal (for backward compatibility if needed, or simple opening)
+    function openModal() {
+        document.getElementById('studentModal').classList.add('active');
+    }
+
+    // Bulk selection
+    const selectAllCheckbox = document.getElementById('selectAll');
+    const studentCheckboxes = document.querySelectorAll('.student-checkbox');
+    const bulkActionsBar = document.getElementById('bulkActionsBar');
+    const selectedCountSpan = document.getElementById('selectedCount');
+    
+    if(selectAllCheckbox) {
+        selectAllCheckbox.addEventListener('change', function() {
+            const studentCheckboxes = document.querySelectorAll('.student-checkbox'); // Re-query in case of dynamic updates
+            studentCheckboxes.forEach(cb => {
+                // Only select visible rows (filtered)
+                if(cb.closest('tr').style.display !== 'none') {
+                    cb.checked = this.checked;
+                }
+            });
+            updateBulkActions();
+        });
+    }
+    
+    function selectRow(id) {
+        // Find checkbox for this row
+        const checkbox = document.querySelector(`.student-checkbox[value="${id}"]`);
+        if(checkbox) {
+            checkbox.checked = !checkbox.checked;
+            updateBulkActions();
+        }
+    }
+    
+    function updateBulkActions() {
+        const checkedBoxes = document.querySelectorAll('.student-checkbox:checked');
+        const count = checkedBoxes.length;
+        
+        if(count > 0) {
+            bulkActionsBar.style.display = 'flex';
+            // slight delay to allow display:flex to apply before adding active class for transition
+            setTimeout(() => bulkActionsBar.classList.add('active'), 10);
+            selectedCountSpan.textContent = `${count} Selected`;
+        } else {
+            bulkActionsBar.classList.remove('active');
+            setTimeout(() => bulkActionsBar.style.display = 'none', 300);
+        }
+    }
+    
+    function clearSelection() {
+        const studentCheckboxes = document.querySelectorAll('.student-checkbox');
+        studentCheckboxes.forEach(cb => cb.checked = false);
+        if(selectAllCheckbox) selectAllCheckbox.checked = false;
+        updateBulkActions();
+    }
+    
+    function bulkDelete() {
+        const checkedBoxes = document.querySelectorAll('.student-checkbox:checked');
+        const ids = Array.from(checkedBoxes).map(cb => cb.value);
+        
+        console.log('Bulk delete triggered for IDs:', ids);
+
+        if(ids.length === 0) {
+            alert('No students selected.');
+            return;
+        }
+        
+        if(confirm(`Are you sure you want to delete ${ids.length} students?`)) {
+            // Get CSRF token robustly
+            let csrfToken = '';
+            const csrfInput = document.querySelector('#csrf-form [name=csrfmiddlewaretoken]');
+            if(csrfInput) {
+                csrfToken = csrfInput.value;
+            } else {
+                // Fallback to searching anywhere
+                const anyCsrf = document.querySelector('[name=csrfmiddlewaretoken]');
+                if(anyCsrf) csrfToken = anyCsrf.value;
+            }
+            
+            console.log('CSRF Token found:', csrfToken ? 'Yes' : 'No');
+
+            fetch('/student-info/delete-bulk/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrfToken
+                },
+                body: JSON.stringify({student_ids: ids})
+            })
+            .then(response => {
+                console.log('Response status:', response.status);
+                return response.json();
+            })
+            .then(data => {
+                console.log('Response data:', data);
+                if(data.status === 'success') {
+                    window.location.reload();
+                } else {
+                    alert('Error deleting students: ' + (data.message || 'Unknown error'));
+                }
+            })
+            .catch(error => {
+                console.error('Fetch error:', error);
+                alert('Error: ' + error);
+            });
+        }
+    }
+</script>
+{% endblock %}

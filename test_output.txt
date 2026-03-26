@@ -1,0 +1,31 @@
+=== SCENARIO 1: MONDAY (Normal) ===
+--- 1. DEMAND PREDICTION (Monday) ---
+Route Route A (Heavy): Predicted 53 (Base: 53). Normal daily commute
+Route Route B (Medium): Predicted 30 (Base: 30). Normal daily commute
+Route Route C (Friday Risk): Predicted 45 (Base: 45). Normal daily commute
+
+--- 2. ALLOCATION STRATEGY ---
+Allocating for Route A (Heavy) (Demand: 53):
+  - Assigned College Bus (Remaining Fleet: 4)
+  - ADAPTATION: 3 students will stand. No extra bus needed.
+Allocating for Route C (Friday Risk) (Demand: 45):
+  - Assigned College Bus (Remaining Fleet: 3)
+Allocating for Route B (Medium) (Demand: 30):
+  - Assigned College Bus (Remaining Fleet: 2)
+
+=== SCENARIO 2: FRIDAY (Surge) ===
+--- 1. DEMAND PREDICTION (Friday) ---
+Route Route A (Heavy): Predicted 60 (Base: 53). Friday Surge: +7 students (Hostel outgoing)
+Route Route B (Medium): Predicted 34 (Base: 30). Friday Surge: +4 students (Hostel outgoing)
+Route Route C (Friday Risk): Predicted 51 (Base: 45). Friday Surge: +6 students (Hostel outgoing)
+
+--- 2. ALLOCATION STRATEGY ---
+Allocating for Route A (Heavy) (Demand: 60):
+  - Assigned College Bus (Remaining Fleet: 4)
+  - ADAPTATION: 10 students will stand. No extra bus needed.
+Allocating for Route C (Friday Risk) (Demand: 51):
+  - Assigned College Bus (Remaining Fleet: 3)
+  - ADAPTATION: 1 students will stand. No extra bus needed.
+Allocating for Route B (Medium) (Demand: 34):
+  - Assigned College Bus (Remaining Fleet: 2)
+

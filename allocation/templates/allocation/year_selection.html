@@ -1,0 +1,424 @@
+{% extends 'allocation/base.html' %}
+{% load static %}
+
+{% block title %}Department Management - SIAS{% endblock %}
+
+{% block extra_css %}
+<style>
+    .years-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+        gap: 30px;
+    }
+
+    .year-column {
+        background: white;
+        border-radius: 12px;
+        padding: 20px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+        border-top: 5px solid var(--primary);
+        display: flex;
+        flex-direction: column;
+        transition: transform 0.3s;
+    }
+    
+    .year-column:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 15px 40px rgba(0,0,0,0.1);
+    }
+
+    .year-title {
+        position: relative;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-size: 1.5rem;
+        color: var(--primary);
+        margin-bottom: 15px;
+        font-weight: 700;
+        padding: 10px 0; /* Balanced vertical padding for alignment */
+        border-bottom: 1px solid var(--light-border);
+    }
+    
+    .dismiss-year-btn {
+        position: absolute;
+        right: 0;
+        top: 50%;
+        transform: translateY(-50%);
+        background: rgba(220, 53, 69, 0.1);
+        color: var(--danger);
+        width: 30px; 
+        height: 30px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+        cursor: pointer;
+        transition: all 0.2s;
+        border: none;
+        line-height: 1;
+        padding: 0; /* Removed manual adjustment */
+    }
+
+    .dismiss-year-btn.restore-mode {
+        background: rgba(40, 167, 69, 0.1);
+        color: #28a745;
+        font-size: 16px;
+    }
+
+    .dismiss-year-btn:hover {
+        background: var(--danger);
+        color: white;
+        transform: translateY(-50%) scale(1.1);
+    }
+
+    .dismiss-year-btn.restore-mode:hover {
+        background: #28a745;
+        color: white;
+        transform: translateY(-50%) scale(1.1);
+    }
+
+    .dept-list {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        flex: 1;
+    }
+
+    .dept-btn {
+        padding: 15px 20px;
+        font-size: 1rem;
+        font-weight: 600;
+        border: 2px solid var(--light-border); /* Changed to outline style */
+        border-radius: 8px;
+        cursor: pointer;
+        transition: all 0.2s;
+        background: white;
+        color: var(--primary);
+        position: relative;
+        text-align: left;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .dept-btn:hover {
+        border-color: var(--primary);
+        background: #f8fbfa;
+        transform: translateX(5px);
+    }
+
+    .dept-btn.dismissed {
+        background: #f1f3f5;
+        color: #adb5bd;
+        border-color: #dee2e6;
+        text-decoration: line-through;
+    }
+
+    .delete-cross {
+        background: rgba(220, 53, 69, 0.1);
+        color: var(--danger);
+        width: 24px; height: 24px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 16px;
+        opacity: 0;
+        transition: opacity 0.2s;
+    }
+    
+    .dept-btn:hover .delete-cross {
+        opacity: 1;
+    }
+    
+    .delete-cross:hover {
+        background: var(--danger);
+        color: white;
+    }
+
+    .add-dept-trigger {
+        margin-top: 20px;
+        padding: 12px;
+        border: 2px dashed var(--light-border);
+        border-radius: 8px;
+        color: var(--text-light);
+        text-align: center;
+        cursor: pointer;
+        font-weight: 600;
+        transition: all 0.3s;
+    }
+    
+    .add-dept-trigger:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+        background: rgba(201, 166, 69, 0.05);
+    }
+    
+    .action-bar {
+        text-align: center; 
+        margin-top: 60px; 
+        display: flex; 
+        gap: 20px; 
+        justify-content: center;
+    }
+
+
+    /* Modal Styles */
+    .modal {
+        display: none;
+        position: fixed;
+        top: 0; left: 0;
+        width: 100%; height: 100%;
+        background: rgba(22, 67, 62, 0.8);
+        z-index: 2000;
+        justify-content: center;
+        align-items: center;
+        backdrop-filter: blur(5px);
+    }
+
+    .modal.active { display: flex; }
+    
+    .modal-content {
+        background: white;
+        padding: 30px;
+        border-radius: 12px;
+        width: 90%;
+        max-width: 500px;
+        box-shadow: 0 20px 50px rgba(0,0,0,0.2);
+        animation: modalSlide 0.3s ease-out;
+    }
+    
+    @keyframes modalSlide {
+        from { transform: translateY(20px); opacity: 0; }
+        to { transform: translateY(0); opacity: 1; }
+    }
+
+</style>
+{% endblock %}
+
+{% block content %}
+
+    <div class="page-header">
+        <h1 class="page-title">Department & Class Management</h1>
+        <p class="page-subtitle">Enable/Disable Classes for Transport Today</p>
+    </div>
+
+    <div class="years-grid">
+        {% for year, data in departments_by_year.items %}
+        <div class="year-column">
+            <h2 class="year-title" id="year-title-{{ year }}">
+                <span>{% if year|length < 3 %}Year {{ year }}{% else %}{{ year }}{% endif %}</span>
+                {% if data.all_dismissed %}
+                <button class="dismiss-year-btn restore-mode" id="btn-{{ year }}" onclick="toggleYear('{{ year }}', 'restore', this)" title="Restore All Departments">↺</button>
+                {% else %}
+                <button class="dismiss-year-btn" id="btn-{{ year }}" onclick="toggleYear('{{ year }}', 'dismiss', this)" title="Dismiss All Departments">×</button>
+                {% endif %}
+            </h2>
+            <div class="dept-list">
+                {% for dept in data.departments %}
+                <div class="dept-btn {% for dc in dismissed_classes %}{% if dc.year == year and dc.department == dept %}dismissed{% endif %}{% endfor %}" 
+                     onclick="toggleDismiss('{{ year }}', '{{ dept }}', this)">
+                    <span>{{ dept }}</span>
+                    <span class="delete-cross" onclick="event.stopPropagation(); deleteDepartment('{{ year }}', '{{ dept }}')">×</span>
+                </div>
+                {% empty %}
+                <p style="text-align:center; color:#999;">No departments yet.</p>
+                {% endfor %}
+            </div>
+            <div class="add-dept-trigger" onclick="addDepartment('{{ year }}')"> + Add Department</div>
+        </div>
+        {% empty %}
+        <div style="grid-column: 1 / -1; text-align: center; padding: 40px;">
+            <p style="color: #666; font-size: 1.2rem;">No academic years found. Upload student data or add a department to start.</p>
+             <button class="btn btn-primary" onclick="addDepartment('')">+ Add New Year Group</button>
+        </div>
+        {% endfor %}
+    </div>
+    
+    <div class="action-bar">
+        <button class="btn btn-primary" onclick="window.location.href='/routes/'" style="padding: 15px 40px; font-size:1.1rem;">
+            View Routes & Configure →
+        </button>
+        <button class="btn btn-primary" onclick="window.location.href='{% url 'allocate_buses_ai' %}'" style="padding: 15px 40px; font-size:1.1rem; background-color: #FFC107; border-color: #FFC107; color: #000;">
+            Run AI Allocation
+        </button>
+        <button class="btn btn-outline" style="border-color:var(--danger); color:var(--danger);" onclick="resetAll()">
+            Reset All Dismissals
+        </button>
+    </div>
+
+    <!-- Add Department Modal -->
+    <div class="modal" id="addDeptModal">
+        <div class="modal-content">
+            <div class="modal-header" style="border-bottom:2px solid var(--accent); padding-bottom:15px; margin-bottom:20px;">
+                <h3 id="modalTitle" style="color:var(--primary); margin:0;">Add New Department</h3>
+            </div>
+            <form method="POST" action="/add-department/">
+                {% csrf_token %}
+                
+                <div class="form-group" style="margin-bottom:20px;">
+                     <label style="display:block; margin-bottom:8px; font-weight:600;">Year / Class</label>
+                     <!-- We can use adatalist for suggested existing years -->
+                     <input type="text" id="deptYear" name="year" class="form-control" required placeholder="e.g., 2024, 1, 2nd Year" style="width:100%; padding:12px; border:2px solid #e2e8f0; border-radius:6px;">
+                </div>
+
+                <div class="form-group" style="margin-bottom:20px;">
+                    <label style="display:block; margin-bottom:8px; font-weight:600;">Department Name</label>
+                    <input type="text" name="department" class="form-control" required placeholder="e.g., Computer Science" style="width:100%; padding:12px; border:2px solid #e2e8f0; border-radius:6px;">
+                </div>
+                <div style="display:flex; gap:10px;">
+                    <button type="button" class="btn btn-outline" style="flex:1;" onclick="closeModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary" style="flex:1;">Add Department</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function toggleDismiss(year, department, btn) {
+        // Prevent rapid clicks or if already processing
+        if (btn.classList.contains('processing')) return;
+        btn.classList.add('processing');
+
+        const isDismissed = btn.classList.contains('dismissed');
+        const action = isDismissed ? 'restore' : 'dismiss';
+        const csrfToken = '{{ csrf_token }}';
+
+        fetch('/dismiss-class-global/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-CSRFToken': csrfToken
+            },
+            body: `year=${encodeURIComponent(year)}&department=${encodeURIComponent(department)}&action=${action}`
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'success') {
+                if (data.action === 'dismiss') {
+                    btn.classList.add('dismissed');
+                } else {
+                    btn.classList.remove('dismissed');
+                }
+                
+                // Check if all are dismissed in this year
+                checkAllDismissed(year);
+            }
+        })
+        .catch(error => console.error('Error:', error))
+        .finally(() => {
+            btn.classList.remove('processing');
+        });
+    }
+    
+    function checkAllDismissed(year) {
+        // Find container for this year
+        // We can find it by looking for the year-title with specific ID or traversing DOM
+        // Since we didn't add ID to column, let's use the button ID we just added
+        const yearBtn = document.getElementById(`btn-${year}`);
+        if (!yearBtn) return;
+        
+        const column = yearBtn.closest('.year-column');
+        const allDepts = column.querySelectorAll('.dept-btn');
+        const dismissedDepts = column.querySelectorAll('.dept-btn.dismissed');
+        
+        const isAllDismissed = allDepts.length > 0 && allDepts.length === dismissedDepts.length;
+        
+        if (isAllDismissed) {
+             // Switch to Restore mode
+             yearBtn.classList.add('restore-mode');
+             yearBtn.innerHTML = '↺';
+             yearBtn.title = 'Restore All Departments';
+             yearBtn.onclick = function() { toggleYear(year, 'restore', this); };
+        } else {
+             // Switch to Dismiss mode
+             yearBtn.classList.remove('restore-mode');
+             yearBtn.innerHTML = '×';
+             yearBtn.title = 'Dismiss All Departments';
+             yearBtn.onclick = function() { toggleYear(year, 'dismiss', this); };
+        }
+    }
+    
+    function addDepartment(year) {
+        document.getElementById('addDeptModal').classList.add('active');
+        document.getElementById('deptYear').value = year;
+        if (year) {
+             document.getElementById('modalTitle').textContent = `Add Department to ${year}`;
+             document.getElementById('deptYear').readOnly = true; // Optional: Force same year, or let them edit? Let's keep it editable but defaulted.
+             document.getElementById('deptYear').readOnly = false;
+        } else {
+             document.getElementById('modalTitle').textContent = `Add New Year / Department`;
+             document.getElementById('deptYear').readOnly = false;
+        }
+    }
+    
+    function closeModal() {
+        document.getElementById('addDeptModal').classList.remove('active');
+    }
+
+    function toggleYear(year, action, btn) {
+        // Removed confirmation dialog as per user request
+        const originalText = btn.textContent;
+        btn.textContent = '...';
+        
+        fetch('/dismiss-year/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            body: `year=${encodeURIComponent(year)}&action=${action}`
+        })
+        .then(response => response.json())
+        .then(data => {
+            if(data.status === 'success') {
+                location.reload();
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            btn.textContent = originalText;
+        });
+    }
+    
+    function deleteDepartment(year, department) {
+        if (confirm(`Delete all students in ${department} Year ${year}? This action cannot be undone.`)) {
+            fetch('/delete-department/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': '{{ csrf_token }}'
+                },
+                body: JSON.stringify({
+                    year: year,
+                    department: department
+                })
+            }).then(() => location.reload());
+        }
+    }
+    
+    function resetAll() {
+        if (confirm('Reset all dismissed classes? This will restore all departments to active status.')) {
+            fetch('/routes/reset-all/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': '{{ csrf_token }}'
+                }
+            }).then(() => location.reload());
+        }
+    }
+    
+    // Close modal on outside click
+    window.onclick = function(event) {
+        if (event.target.classList.contains('modal')) {
+            event.target.classList.remove('active');
+        }
+    }
+</script>
+{% endblock %}

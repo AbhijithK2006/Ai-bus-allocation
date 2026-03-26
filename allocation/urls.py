@@ -1,0 +1,32 @@
+from django.urls import path
+from . import views
+
+urlpatterns = [
+    path("departments/", views.year_selection, name="year_selection"),
+    path("", views.bus_info, name="bus_info"),
+    path("routes/", views.routes_view, name="routes"),
+    path("routes/add/", views.add_route, name="add_route"),
+    path("routes/edit/<int:route_id>/", views.edit_route, name="edit_route"),
+    path("routes/delete/<int:route_id>/", views.delete_route, name="delete_route"),
+    path("routes/exclude/", views.exclude_dept, name="exclude_dept"),
+    path("routes/dismiss/", views.dismiss_class, name="dismiss_class"),
+    path("routes/apply-changes/", views.apply_changes, name="apply_changes"),
+    path("routes/reset-all/", views.reset_all, name="reset_all"),
+    path("dismiss-class-global/", views.dismiss_class_global, name="dismiss_class_global"),
+    path("dismiss-year/", views.dismiss_year, name="dismiss_year"),
+    path("update-bus-config/", views.update_bus_config, name="update_bus_config"),
+    path("allocate-buses/", views.allocate_buses_ai, name="allocate_buses_ai"),
+    path("student-info/", views.student_info, name="student_info"),
+    path("student-info/add/", views.add_student, name="add_student"),
+    path("student-info/upload/", views.upload_students, name="upload_students"),
+    path("student-info/edit/<int:student_id>/", views.edit_student, name="edit_student"),
+    path("student-info/delete/<int:student_id>/", views.delete_student, name="delete_student"),
+    path("student-info/delete-bulk/", views.delete_bulk_students, name="delete_bulk_students"),
+    path("student-info/delete-all/", views.delete_all_students, name="delete_all_students"),
+    path("add-department/", views.add_department, name="add_department"),
+    path("delete-department/", views.delete_department, name="delete_department"),
+    path("home-unused/", views.home, name="home"),
+    path("allocate/", views.allocate_buses, name="allocate"),
+    path("allocation/results/", views.allocation_result_view, name="allocation_result_view"),
+    path("clear/", views.clear_all, name="clear"),
+]

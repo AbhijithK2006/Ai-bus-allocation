@@ -1,0 +1,326 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}SAFI Institute of Advanced Study{% endblock %}</title>
+    <!-- SIAS Primary Font: Saira -->
+    <link href="https://fonts.googleapis.com/css2?family=Saira:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            /* SIAS Color Palette */
+            --primary: #16433E;     /* Dark Teal / Green */
+            --accent: #C9A645;      /* Gold */
+            --bg-body: #FEFAEF;     /* Light Cream */
+            --text-main: #212529;   /* Dark Text */
+            --text-light: #718096;  /* Muted Text */
+            --white: #ffffff;
+            --light-border: #e2e8f0;
+            --success: #28a745;
+            --danger: #dc3545;
+        }
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Saira', sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            line-height: 1.6;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        /* --- Top Utility Bar --- */
+        .top-bar {
+            background-color: var(--primary);
+            color: var(--white);
+            padding: 8px 0;
+            font-size: 0.85rem;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .container {
+            max-width: 1240px;
+            margin: 0 auto;
+            padding: 0 20px;
+            width: 100%;
+        }
+        .top-bar-flex {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .contact-info span { margin-right: 20px; color: rgba(255,255,255,0.9); }
+        .contact-info i { margin-right: 5px; color: var(--accent); }
+        
+        .utility-links a { 
+            color: rgba(255,255,255,0.9); 
+            margin-left: 15px; 
+            text-decoration: none; 
+            transition: color 0.2s;
+        }
+        .utility-links a:hover { color: var(--accent); }
+
+        /* --- Main Navigation --- */
+        .navbar {
+            background-color: var(--white); 
+            padding: 10px 0;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+        .nav-flex {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .logo { 
+            display: flex; 
+            align-items: center; 
+            text-decoration: none; 
+            color: var(--primary);
+            gap: 10px;
+        }
+        .logo img { height: 65px; width: auto; }
+        
+        .nav-toggle { display: none; } /* Mobile toggle placeholder */
+        
+        .nav-links { list-style: none; display: flex; gap: 35px; margin: 0; padding: 0; }
+        .nav-links a {
+            text-decoration: none;
+            color: var(--primary);
+            font-weight: 600;
+            font-size: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            padding-bottom: 5px;
+            border-bottom: 2px solid transparent;
+            transition: all 0.3s;
+        }
+        .nav-links a:hover, .nav-links a.active {
+            color: var(--accent);
+            border-bottom-color: var(--accent);
+        }
+
+        /* --- Main Content Area --- */
+        main {
+            flex: 1;
+            padding: 40px 0;
+        }
+
+        /* --- SIAS Footer --- */
+        footer {
+            background-color: var(--primary);
+            color: var(--white);
+            padding: 70px 0 0;
+            margin-top: auto;
+            position: relative;
+        }
+        footer::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 4px;
+            background: var(--accent);
+        }
+        .footer-grid {
+            display: grid;
+            grid-template-columns: 2fr 1.5fr;
+            gap: 50px;
+            margin-bottom: 50px;
+        }
+        .footer-col h3 {
+            color: var(--accent);
+            margin-bottom: 25px;
+            font-size: 1.25rem;
+            font-weight: 700;
+            position: relative;
+            padding-bottom: 15px;
+        }
+        .footer-col h3::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 50px;
+            height: 2px;
+            background: var(--accent);
+        }
+        .footer-links { list-style: none; padding: 0; }
+        .footer-links li { margin-bottom: 12px; }
+        .footer-links a {
+            color: rgba(255,255,255,0.7);
+            text-decoration: none;
+            transition: all 0.3s;
+            display: inline-block;
+        }
+        .footer-links a:hover { 
+            color: var(--accent); 
+            transform: translateX(5px);
+        }
+        .footer-text {
+            color: rgba(255,255,255,0.7);
+            font-size: 0.95rem;
+            line-height: 1.8;
+            margin-bottom: 20px;
+        }
+        
+        .footer-bottom {
+            background-color: rgba(0,0,0,0.2);
+            padding: 20px 0;
+            text-align: center;
+            font-size: 0.9rem;
+            color: rgba(255,255,255,0.5);
+            border-top: 1px solid rgba(255,255,255,0.05);
+        }
+
+        /* --- Component Classes for Reusability --- */
+        .page-header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+        .page-title {
+            color: var(--primary);
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+        .page-subtitle {
+            color: var(--accent);
+            font-size: 1.2rem;
+            font-weight: 500;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 10px 25px;
+            border-radius: 5px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: all 0.3s;
+            cursor: pointer;
+            border: none;
+        }
+        .btn-primary {
+            background-color: var(--primary);
+            color: var(--white);
+        }
+        .btn-primary:hover {
+            background-color: #0d2b27;
+            transform: translateY(-2px);
+        }
+        .btn-accent {
+            background-color: var(--accent);
+            color: var(--white);
+        }
+        .btn-outline {
+            border: 2px solid var(--primary);
+            color: var(--primary);
+            background: transparent;
+        }
+        .btn-outline:hover {
+            background: var(--primary);
+            color: var(--white);
+        }
+
+        /* Mobile Responsiveness */
+        @media (max-width: 968px) {
+            .footer-grid { grid-template-columns: 1fr 1fr; }
+            .nav-links { display: none; } /* Simple hiding for now, would typically use JS toggle */
+            .nav-toggle { display: block; font-size: 1.5rem; color: var(--primary); }
+            .container { padding: 0 15px; }
+        }
+        @media (max-width: 576px) {
+            .footer-grid { grid-template-columns: 1fr; }
+            .top-bar { display: none; } /* Hide utility bar on small screens to save space */
+        }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+
+
+    <!-- Main Navigation -->
+    <nav class="navbar">
+        <div class="container nav-flex">
+            <a href="/" class="logo">
+                <img src="{% static 'images/logo.png' %}" alt="SIAS Logo">
+            </a>
+            <div class="nav-toggle">☰</div>
+            <ul class="nav-links">
+                <li><a href="/" class="{% if request.path == '/' %}active{% endif %}">Home</a></li>
+                <li><a href="/routes/" class="{% if request.path == '/routes/' %}active{% endif %}">Routes</a></li>
+                <li><a href="/departments/" class="{% if request.path == '/departments/' %}active{% endif %}">Departments</a></li>
+                <li><a href="/student-info/" class="{% if request.path == '/student-info/' %}active{% endif %}">Students</a></li>
+                <!-- Additional Link for AI Allocator to be visible -->
+                <li><a href="/allocate-buses/" style="color:var(--accent);">Run AI Allocator</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main>
+        <div class="container">
+            {% block content %}
+            {% endblock %}
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer>
+        <div class="container">
+            <div class="footer-grid">
+                <div class="footer-col">
+                    <h3>About SIAS</h3>
+                    <p class="footer-text">
+                        SAFI Institute of Advanced Study (SIAS) is a premier higher education institution dedicated to academic excellence and social commitment.
+                    </p>
+                    <div style="margin-top: 20px;">
+                       <!-- Social Icons Placeholder -->
+                       <span style="color:var(--accent); font-size:1.2rem; margin-right:10px;">f</span>
+                       <span style="color:var(--accent); font-size:1.2rem; margin-right:10px;">in</span>
+                       <span style="color:var(--accent); font-size:1.2rem;">yt</span>
+                    </div>
+                </div>
+
+                <div class="footer-col">
+                    <h3>Contact Us</h3>
+                    <p class="footer-text">
+                        Rasiya Nagar, Vazhayoor East P.O,<br>
+                        Malappuram Dist, Kerala - 673633
+                    </p>
+                    <p class="footer-text" style="color:var(--accent);">
+                        mail@sias.edu.in<br>
+                        0483 2880000
+                    </p>
+                </div>
+            </div>
+
+        </div>
+    </footer>
+
+    <script>
+        // Simple mobile toggle
+        document.querySelector('.nav-toggle').addEventListener('click', function() {
+            const links = document.querySelector('.nav-links');
+            links.style.display = links.style.display === 'flex' ? 'none' : 'flex';
+            if(links.style.display === 'flex') {
+                links.style.flexDirection = 'column';
+                links.style.position = 'absolute';
+                links.style.top = '100%';
+                links.style.left = '0';
+                links.style.right = '0';
+                links.style.background = 'white';
+                links.style.padding = '20px';
+                links.style.boxShadow = '0 10px 20px rgba(0,0,0,0.1)';
+            }
+        });
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

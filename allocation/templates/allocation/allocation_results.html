@@ -1,0 +1,430 @@
+{% extends 'allocation/base.html' %}
+{% load static %}
+
+{% block title %}AI Bus Allocation Results - SIAS{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Specific styles for Allocation Results */
+
+    .ai-header {
+        background: linear-gradient(135deg, var(--primary) 0%, #0b2522 100%);
+        color: white;
+        padding: 50px;
+        border-radius: 12px;
+        margin-bottom: 50px;
+        text-align: center;
+        box-shadow: 0 15px 30px rgba(22, 67, 62, 0.2);
+        position: relative;
+        overflow: hidden;
+        border-bottom: 4px solid var(--accent);
+    }
+
+    /* Pattern overlay similar to previous but more subtle */
+    .ai-header::before {
+        content: '';
+        position: absolute;
+        top: 0; left: 0; right: 0; bottom: 0;
+        background: url("data:image/svg+xml,%3Csvg width='100' height='100' viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M11 18c3.866 0 7-3.134 7-7s-3.134-7-7-7-7 3.134-7 7 3.134 7 7 7zm48 25c3.866 0 7-3.134 7-7s-3.134-7-7-7-7 3.134-7 7 3.134 7 7 7zm-43-7c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zm63 31c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zM34 90c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zm56-76c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zM12 86c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm28-65c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm23-11c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm-6 60c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 1.79 4 4 1.79 4 4 4zm29 22c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zM32 63c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 2.24 5 5 2.24 5 5 2.24 5 5 2.24 5 5 2.24 5 5 2.24 5 5 2.24 5 5 2.24 5 5 2.24 5 5 2.24 5 5 2.24 5 5 2.24 5 5 2.24 5 5 2.24 5 5 2.24 5 5 2.24 5 5 2.24 5 5 2.24 5 5 2.24 5 5 2.24 5 5 2.24 5 5 2.24 5 5 2.24 5 5 2.24 5 5 2.24 5 5 2.24 5 5 2.24 5 5 2.24 5 5 2.24 5 5 2.24 5 5 2.24 5 5 2.24 5 5 2.24 5 5zM35 41c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2z' fill='%23ffffff' fill-opacity='0.05' fill-rule='evenodd'/%3E%3C/svg%3E");
+        opacity: 0.6;
+    }
+
+    .ai-title {
+        font-size: 3rem;
+        font-weight: 700;
+        margin-bottom: 15px;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+        position: relative;
+    }
+
+    .ai-subtitle {
+        font-size: 1.2rem;
+        color: var(--accent);
+        font-weight: 500;
+        position: relative;
+    }
+
+    .back-btn {
+        background: white;
+        color: var(--primary);
+        padding: 10px 25px;
+        border: 1px solid var(--primary);
+        border-radius: 50px;
+        font-weight: 600;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        margin-bottom: 30px;
+        transition: all 0.3s;
+    }
+
+    .back-btn:hover {
+        background: var(--primary);
+        color: white;
+        transform: translateX(-5px);
+    }
+
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 25px;
+        margin-bottom: 50px;
+    }
+
+    .stat-card {
+        background: white;
+        padding: 30px;
+        border-radius: 10px;
+        text-align: center;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+        transition: transform 0.3s, box-shadow 0.3s;
+        border-top: 4px solid transparent;
+    }
+
+    .stat-card:hover {
+        transform: translateY(-5px);
+        border-top-color: var(--accent);
+        box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+    }
+
+    .stat-value {
+        font-size: 3rem;
+        font-weight: 700;
+        color: var(--primary);
+        margin-bottom: 5px;
+        line-height: 1.2;
+    }
+
+    .stat-label {
+        color: var(--text-light);
+        font-size: 0.9rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+
+    .allocations-container {
+        display: grid;
+        gap: 30px;
+    }
+
+    .route-card {
+        background: white;
+        border-radius: 12px;
+        padding: 35px;
+        box-shadow: 0 5px 25px rgba(0,0,0,0.03);
+        border-left: 6px solid var(--accent); /* Changed to Accent Color */
+        transition: transform 0.2s;
+    }
+    
+    .route-card:hover {
+        transform: translateX(5px);
+    }
+
+    .route-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 30px;
+        padding-bottom: 20px;
+        border-bottom: 1px dashed var(--light-border);
+    }
+
+    .route-name {
+        font-size: 1.8rem;
+        font-weight: 700;
+        color: var(--primary);
+        margin-bottom: 5px;
+    }
+
+    .route-meta {
+        color: var(--text-light);
+        font-size: 1rem;
+    }
+    
+    .student-count-badge {
+        font-size: 1.4rem; 
+        font-weight: 700; 
+        color: var(--primary);
+        background: rgba(22, 67, 62, 0.1);
+        padding: 5px 15px;
+        border-radius: 5px;
+    }
+
+    .bus-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+        gap: 25px;
+    }
+
+    .bus-item {
+        background: #f8fbfa;
+        border-radius: 10px;
+        padding: 25px;
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        border: 1px solid var(--light-border);
+        transition: border-color 0.2s;
+    }
+    
+    .bus-item:hover {
+        border-color: var(--accent);
+    }
+
+    .bus-icon-circle {
+        width: 55px;
+        height: 55px;
+        background: white;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.8rem;
+        color: var(--primary);
+        box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        border: 2px solid var(--light-border);
+    }
+
+    .bus-details h4 {
+        font-size: 1.1rem;
+        margin-bottom: 5px;
+        color: var(--text-main);
+    }
+
+    .bus-details p {
+        font-size: 0.9rem;
+        color: var(--text-light);
+    }
+
+    .efficiency-badge {
+        margin-left: auto;
+        padding: 6px 14px;
+        border-radius: 30px;
+        font-size: 0.85rem;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+    }
+
+    .eff-high { background: #d4edda; color: #155724; }
+    .eff-med { background: #fff3cd; color: #856404; }
+    .eff-low { background: #f8d7da; color: #721c24; }
+
+    .recommendations-box {
+        background: #fff;
+        padding: 40px;
+        border-radius: 12px;
+        margin-top: 50px;
+        border: 1px solid var(--light-border);
+        box-shadow: 0 10px 40px rgba(0,0,0,0.05);
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .recommendations-box::before {
+        content: '';
+        position: absolute;
+        top: 0; left: 0;
+        width: 100%; height: 5px;
+        background: var(--primary);
+    }
+
+    .rec-title {
+        font-size: 1.5rem;
+        font-weight: 700;
+        margin-bottom: 25px;
+        color: var(--primary);
+        display: flex;
+        align-items: center;
+        gap: 15px;
+    }
+    
+    .rec-list {
+        list-style: none;
+    }
+    
+    .rec-list li {
+        padding: 15px 0;
+        border-bottom: 1px solid var(--light-border);
+        color: var(--text-main);
+        display: flex;
+        align-items: flex-start;
+        gap: 15px;
+        font-size: 1.05rem;
+    }
+    
+    .rec-list li:before {
+        content: '→';
+        color: var(--accent);
+        font-weight: bold;
+    }
+    
+    .rec-list li:last-child { border-bottom: none; }
+
+    @media (max-width: 768px) {
+        .ai-title { font-size: 2rem; }
+        .stats-grid { grid-template-columns: 1fr; }
+        .route-header { flex-direction: column; align-items: flex-start; gap: 10px; }
+        .student-count-badge { align-self: flex-start; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+
+    <a href="/routes/" class="back-btn">← Back to Routes</a>
+    <button onclick="shareAllocations()" class="back-btn" style="cursor: pointer; background: var(--accent); color: white; border: none; margin-left: 10px;">
+        Share Results 📤
+    </button>
+
+    <div class="ai-header">
+        <div class="ai-title">Advanced AI Allocation</div>
+        <div class="ai-subtitle"></div>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-value">{{ total_students }}</div>
+            <div class="stat-label">Students Covered</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">{{ college_buses }}</div>
+            <div class="stat-label">College Buses (Cap: {{ config.college_capacity }})</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">{{ contract_buses }}</div>
+            <div class="stat-label">Contract Buses (Cap: {{ config.contract_capacity }})</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">{{ mini_buses }}</div>
+            <div class="stat-label">Mini Buses (Cap: {{ config.mini_capacity }})</div>
+        </div>
+    </div>
+
+    <div class="allocations-container">
+        {% for allocation in allocations %}
+        <div class="route-card">
+            <div class="route-header">
+                <div>
+                    <div class="route-name">{{ allocation.boarding_point }}</div>
+                    <div class="route-meta">
+                        {% for sub in allocation.sub_routes %}
+                            {{ sub }}{% if not forloop.last %} • {% endif %}
+                        {% endfor %}
+                    </div>
+                </div>
+                <div style="text-align: right;">
+                    <div class="student-count-badge">
+                        {{ allocation.students }} Students
+                        {% if allocation.standing > 0 %}
+                        <span style="font-size: 0.6em; background: #ffc107; color: #000; padding: 2px 6px; border-radius: 4px; margin-left: 8px; vertical-align: middle;">
+                            Standing: {{ allocation.standing }}
+                        </span>
+                        {% else %}
+                        <span style="font-size: 0.6em; background: #d4edda; color: #155724; padding: 2px 6px; border-radius: 4px; margin-left: 8px; vertical-align: middle;">
+                            All Seated
+                        </span>
+                        {% endif %}
+                    </div>
+                    <div class="route-meta" style="margin-top: 5px;">Total Capacity: {{ allocation.total_capacity }}</div>
+                </div>
+            </div>
+
+            <div class="bus-grid">
+                {% for bus in allocation.buses %}
+                <div class="bus-item">
+                    <div class="bus-icon-circle">
+                        {% if bus.type == 'College Bus' %}🚌{% elif bus.type == 'Contract Bus' %}🚐{% else %}🚙{% endif %}
+                    </div>
+                    <div class="bus-details">
+                        <h4>{{ bus.type }} <span style="font-size:0.8em; color:var(--text-light); font-weight:normal;">#{{ bus.bus_number }}</span></h4>
+                        <p>
+                            <strong>Seats: {{ bus.capacity }}</strong> 
+                            • Occ: {{ bus.passengers }}
+                        </p>
+                    </div>
+                    <div class="efficiency-badge {% if bus.efficiency >= 90 %}eff-high{% elif bus.efficiency >= 70 %}eff-med{% else %}eff-low{% endif %}">
+                        {{ bus.efficiency }}% Eff.
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% empty %}
+        <div style="text-align: center; padding: 60px; color: var(--text-light); background: white; border-radius: 12px;">
+            <h3>No allocations generated yet.</h3>
+            <p>Please run the allocator to see results.</p>
+        </div>
+        {% endfor %}
+    </div>
+
+
+
+
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Close modal on outside click
+    window.onclick = function(event) {
+        if (event.target.classList.contains('modal')) {
+            event.target.classList.remove('active');
+        }
+    }
+
+    function shareAllocations() {
+        let text = "🚍 *AI Bus Allocation Summary* 🚍\n\n";
+        const cards = document.querySelectorAll('.route-card');
+        
+        cards.forEach(card => {
+            const nameLine = card.querySelector('.route-name').innerText.trim();
+            
+            // Get sub-routes (stops)
+            // The HTML uses " • " as separator in the template, we want commas.
+            // .route-meta contains the sub-routes.
+            const metaDiv = card.querySelector('.route-meta');
+            let stops = "";
+            if (metaDiv) {
+                // Replace the bullet used in HTML with comma
+                stops = metaDiv.innerText.replace(/•/g, ',').replace(/\s+/g, ' ').trim();
+            }
+            
+            // Clean up student count text
+            let countText = card.querySelector('.student-count-badge').innerText.replace(/\s+/g, ' ').trim();
+            
+            // Format: 📍 Route Name (Stop1, Stop2) - Count
+            text += `📍 *${nameLine}*`;
+            if (stops) {
+                text += ` (${stops})`; 
+            }
+            text += ` - ${countText}\n`;
+            
+            const buses = card.querySelectorAll('.bus-item');
+            if (buses.length > 0) {
+                buses.forEach(bus => {
+                    const busInfo = bus.querySelector('h4').innerText.replace(/\s+/g, ' ').trim();
+                    // Replace bullets in stats with commas if present, or just ensure clean format
+                    // Current stats: "Seats: 50 • Occ: 50" -> "Seats: 50, Occ: 50"
+                    let stats = bus.querySelector('.bus-details p').innerText.replace(/•/g, ',').replace(/\s+/g, ' ').trim();
+                    
+                    text += `   • ${busInfo} (${stats})\n`;
+                });
+            } else {
+                text += `   • No buses assigned ⚠️\n`;
+            }
+            text += "\n";
+        });
+        
+        // Removed the "Generated by..." footer as requested
+        
+        navigator.clipboard.writeText(text).then(() => {
+            alert("Allocation summary copied to clipboard! 📋");
+        }).catch(err => {
+            console.error('Failed to copy: ', err);
+            alert("Failed to copy to clipboard.");
+        });
+    }
+</script>
+{% endblock %}
