@@ -409,6 +409,14 @@ class AdvancedAIBusAllocator:
             
             routes_analysis[route_name] = {
                 'students_covered': covered,
+                'students_needed': students,
+                'students_left': max(0, students - cap),
+                'buses': {
+                    'college': gene[0],
+                    'contract': gene[1],
+                    'mini': gene[2],
+                    'total': sum(gene),
+                },
                 'route_distance': dist,
                 'fuel_cost': fuel_cost,
                 'assigned_buses': assigned_buses_details # Add details for view
